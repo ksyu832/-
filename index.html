@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>I love you — космическое сердце</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            background: #010210;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Georgia', 'Times New Roman', serif;
+            overflow: hidden;
+            cursor: default;
+        }
+
+        .cosmos-bg {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: 
+                radial-gradient(ellipse at 50% 35%, #0d0520 0%, #03010f 50%, #000005 100%);
+            z-index: -2;
+        }
+
+        canvas#starCanvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .heart-wrapper {
+            position: relative;
+            width: min(88vw, 560px);
+            height: min(88vw, 560px);
+            z-index: 2;
+            animation: cosmicFloat 5s ease-in-out infinite;
+        }
+
+        @keyframes cosmicFloat {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-15px) scale(1.02); }
+        }
+
+        .heart-word {
+            position: absolute;
+            font-family: 'Georgia', serif;
+            font-weight: bold;
+            white-space: nowrap;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            letter-spacing: 3px;
+        }
+
+        .caption {
+            position: fixed;
+            bottom: 28px;
+            left: 0; right: 0;
+            text-align: center;
+            font-family: 'Georgia', serif;
+            font-size: 16px;
+            color: rgba(220, 200, 255, 0.9);
+            background: rgba(5, 2, 15, 0.5);
+            backdrop-filter: blur(12px);
+            width: fit-content;
+            margin: 0 auto;
+            padding: 12px 32px;
+            border-radius: 50px;
+            letter-spacing: 3px;
+            z-index: 10;
+            border: 1px solid rgba(160, 100, 255, 0.35);
+            pointer-events: none;
+        }
+        .caption span { color: #b380ff; font-weight: bold; }
+
+        .floating-word {
+            position: fixed;
+            bottom: -60px;
+            color: rgba(180, 140, 255, 0.25);
+            font-family: 'Georgia', serif;
+            font-size: 15px;
+            animation: floatUp 10s infinite ease-in;
+            pointer-events: none;
+            z-index: -1;
+            white-space: nowrap;
+        }
+
+        @keyframes floatUp {
+            0% { bottom: -60px; opacity: 0; }
+            20% { opacity: 0.4; }
+            80% { opacity: 0.2; }
+            100% { bottom: 115%; opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="cosmos-bg"></div>
+<canvas id="starCanvas"></canvas>
+
+<div class="heart-wrapper" id="heartWrapper"></div>
+<div class="caption">✦ я люблю тебя, <span>Танюша</span> ✦</div>
+
+<script>
+    function heartX(t) { return 16 * Math.pow(Math.sin(t), 3); }
+    function heartY(t) { return 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t); }
+
+    const wrapper = document.getElementById('heartWrapper');
+    const allWords = [];
+
+    const layers = [
+        { count: 48, scale: 1.0, sizeRange: [13, 17] },
+        { count: 32, scale: 0.76, sizeRange: [15, 20] },
+        { count: 18, scale: 0.52, sizeRange: [18, 24] },
+        { count: 6, scale: 0.24, sizeRange: [22, 30] }
+    ];
+
+    const allPositions = [];
+    layers.forEach((layer, idx) => {
+        for (let i = 0; i < layer.count; i++) {
+            const t = (i / layer.count) * Math.PI * 2;
+            const j = idx === 0 ? 0.08 : 0.2;
+            allPositions.push({
+                x: heartX(t) * layer.scale + (Math.random() - 0.5) * j,
+                y: -heartY(t) * layer.scale + (Math.random() - 0.5) * j,
+                size: layer.sizeRange[0] + Math.random() * (layer.sizeRange[1] - layer.sizeRange[0]),
+                delay: Math.random() * 0.5,
+                layer: idx
+            });
+        }
+    });
+
+    for (let i = 0; i < 3; i++) {
+        allPositions.push({
+            x: (Math.random() - 0.5) * 0.6,
+            y: (Math.random() - 0.5) * 0.6 + 0.7,
+            size: 24 + Math.random() * 8,
+            delay: Math.random() * 0.3,
+            layer: 4
+        });
+    }
+
+    allPositions.forEach(pos => {
+        const word = document.createElement('div');
+        word.className = 'heart-word';
+        word.textContent = 'I love you';
+        word.style.fontSize = '0px';
+        wrapper.appendChild(word);
+        allWords.push({ el: word, pos });
+    });
+
+    function positionWords() {
+        const w = wrapper.offsetWidth, h = wrapper.offsetHeight;
+        const scale = Math.min(w, h) / 37;
+        const cx = w / 2, cy = h / 2.1;
+        allWords.forEach(item => {
+            item.el.style.left = (item.pos.x * scale + cx) + 'px';
+            item.el.style.top = (item.pos.y * scale + cy) + 'px';
+        });
+    }
+
+    const cosmicColors = ['#c9b8ff', '#b394ff', '#9d70ff', '#884dff', '#7722ff'];
+
+    let time = 0;
+    function animateCosmic() {
+        time += 0.02;
+        allWords.forEach(item => {
+            const layer = Math.min(item.pos.layer, cosmicColors.length - 1);
+            const color = cosmicColors[layer];
+            const wave = Math.sin(time * 2.2 + item.pos.delay * 4) * 0.35 + 0.65;
+            const brightness = 0.55 + wave * 0.45;
+            const size = item.pos.size * (0.88 + wave * 0.22);
+
+            item.el.style.fontSize = size + 'px';
+            item.el.style.color = color;
+            item.el.style.opacity = brightness;
+            item.el.style.textShadow = `
+                0 0 ${6 + wave * 18}px ${color},
+                0 0 ${14 + wave * 30}px ${color},
+                0 0 ${22 + wave * 50}px rgba(140, 60, 255, ${brightness * 0.8})
+            `;
+        });
+        requestAnimationFrame(animateCosmic);
+    }
+
+    // Звёздное поле
+    const starCanvas = document.getElementById('starCanvas');
+    const stCtx = starCanvas.getContext('2d');
+    const stars = [];
+    const constellations = [];
+
+    function initStars() {
+        starCanvas.width = window.innerWidth;
+        starCanvas.height = window.innerHeight;
+        stars.length = 0;
+        for (let i = 0; i < 100; i++) {
+            stars.push({
+                x: Math.random() * starCanvas.width,
+                y: Math.random() * starCanvas.height,
+                size: Math.random() * 2 + 0.3,
+                twinkle: Math.random() * Math.PI * 2,
+                speed: 0.01 + Math.random() * 0.03
+            });
+        }
+        // Созвездия — группы связанных точек
+        for (let c = 0; c < 3; c++) {
+            const group = [];
+            const cx = starCanvas.width * (0.2 + c * 0.3);
+            const cy = starCanvas.height * (0.2 + Math.random() * 0.5);
+            for (let i = 0; i < 6; i++) {
+                group.push({
+                    x: cx + (Math.random() - 0.5) * 120,
+                    y: cy + (Math.random() - 0.5) * 120,
+                    angle: Math.random() * Math.PI * 2,
+                    radius: 30 + Math.random() * 60,
+                    speed: 0.002 + Math.random() * 0.005
+                });
+            }
+            constellations.push(group);
+        }
+    }
+
+    function animateStars() {
+        stCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+        stars.forEach(s => {
+            s.twinkle += s.speed;
+            const alpha = 0.4 + Math.sin(s.twinkle) * 0.4;
+            stCtx.beginPath();
+            stCtx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+            stCtx.fillStyle = `rgba(200, 180, 255, ${alpha})`;
+            stCtx.fill();
+        });
+        // Созвездия
+        constellations.forEach(group => {
+            group.forEach(p => { p.angle += p.speed; });
+            stCtx.strokeStyle = 'rgba(160, 120, 255, 0.15)';
+            stCtx.lineWidth = 0.5;
+            stCtx.beginPath();
+            group.forEach((p, i) => {
+                const x = p.x + Math.cos(p.angle) * p.radius;
+                const y = p.y + Math.sin(p.angle) * p.radius;
+                if (i === 0) stCtx.moveTo(x, y);
+                else stCtx.lineTo(x, y);
+            });
+            stCtx.closePath();
+            stCtx.stroke();
+        });
+        requestAnimationFrame(animateStars);
+    }
+
+    function reveal() {
+        allWords.forEach((item, i) => {
+            setTimeout(() => {
+                item.el.style.fontSize = item.pos.size + 'px';
+            }, i * 12 + item.pos.delay * 300);
+        });
+    }
+
+    const phrases = ["я тебя люблю", "je t'aime", "te amo", "ich liebe dich", "ti amo", "愛してる", "사랑해", "eu te amo"];
+    phrases.forEach((p, i) => {
+        const el = document.createElement('div');
+        el.className = 'floating-word';
+        el.textContent = p;
+        el.style.left = (4 + i * 12) + '%';
+        el.style.animationDelay = i * 1.3 + 's';
+        document.body.appendChild(el);
+    });
+
+    window.addEventListener('resize', () => { positionWords(); initStars(); });
+    positionWords();
+    initStars();
+    animateStars();
+    animateCosmic();
+    setTimeout(reveal, 300);
+</script>
+</body>
+</html>
